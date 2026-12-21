@@ -1,0 +1,308 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Political Text Analyzer</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 30px 16px;
+  background: #f3f5f8;
+  color: #202b3c;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 850px;
+  margin: auto;
+}
+
+header { margin-bottom: 25px; }
+
+h1 { margin-bottom: 8px; }
+
+.subtitle { color: #64748b; }
+
+.card {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  box-shadow: 0 3px 15px #1720330b;
+}
+
+textarea {
+  width: 100%;
+  min-height: 210px;
+  padding: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+button {
+  border: 0;
+  padding: 12px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  margin: 10px 7px 0 0;
+}
+
+.primary { background: #2457a7; color: white; }
+.secondary { background: #e8edf5; color: #24344c; }
+
+button:hover { opacity: .85; }
+
+.results { display: none; }
+
+.category {
+  padding: 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  margin: 10px 0;
+}
+
+.category h3 { margin: 0 0 8px; }
+
+.quote {
+  background: #f1f5f9;
+  padding: 10px;
+  border-radius: 7px;
+  margin-top: 7px;
+  line-height: 1.5;
+}
+
+.muted { color: #64748b; font-size: 13px; }
+
+#report {
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+footer {
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  padding: 15px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>Political Text Analyzer</h1>
+  <div class="subtitle">
+    Учебный инструмент для тематического анализа политических текстов
+  </div>
+</header>
+
+<section class="card">
+  <h2>1. Исходный текст</h2>
+  <p class="muted">Вставь сюда политическое выступление, заявление или программу партии.</p>
+
+  <textarea id="source" placeholder="Вставь политический текст сюда..."></textarea>
+
+  <button class="primary" onclick="analyze()">Проанализировать</button>
+  <button class="secondary" onclick="demo()">Загрузить пример</button>
+  <button class="secondary" onclick="clearAll()">Очистить</button>
+</section>
+
+<section class="card results" id="results">
+  <h2>2. Результаты анализа</h2>
+  <div id="summary"></div>
+  <div id="categories"></div>
+</section>
+
+<section class="card results" id="reportCard">
+  <h2>3. Исследовательский отчёт</h2>
+  <div id="report"></div>
+  <button class="primary" onclick="copyReport()">Скопировать отчёт</button>
+</section>
+
+<footer>
+  Political Text Analyzer · Учебная версия 1.0<br>
+  Анализ основан на словарях ключевых слов, а не на понимании смысла текста.
+</footer>
+
+</div>
+
+<script>
+const themes = [
+  {
+    name: "Экономика",
+    code: "ECO",
+    words: ["эконом", "налог", "инфляц", "бизнес",
+      "зарплат", "рабочие места", "бюджет",
+      "инвестиц", "безработиц"]
+  },
+  {
+    name: "Безопасность",
+    code: "SEC",
+    words: ["безопас", "оборон", "арм", "границ",
+      "террор", "угроз", "полици", "военн"]
+  },
+  {
+    name: "Миграция",
+    code: "MIG",
+    words: ["миграц", "мигрант", "бежен",
+      "убежищ", "интеграц", "иностранц",
+      "въезд", "депортац"]
+  },
+  {
+    name: "Демократия",
+    code: "DEM",
+    words: ["демокра", "выбор", "свобод слова",
+      "права человека", "парламент", "суд",
+      "независим", "институт"]
+  },
+  {
+    name: "Социальная политика",
+    code: "SOC",
+    words: ["образован", "здравоохран",
+      "пенси", "пособ", "социальн",
+      "школ", "больниц", "медицин"]
+  }
+];
+
+function analyze() {
+  const text = document.getElementById("source").value.trim();
+
+  if (!text) {
+    alert("Сначала вставь политический текст!");
+    return;
+  }
+
+  const sentences = text.match(/[^.!?]+[.!?]?/gu) || [];
+  const data = themes.map(theme => ({
+    ...theme,
+    quotes: []
+  }));
+
+  sentences.forEach(sentence => {
+    const normalized = sentence.toLowerCase();
+
+    data.forEach(theme => {
+      const found = theme.words.some(word =>
+        normalized.includes(word)
+      );
+
+      if (found) {
+        theme.quotes.push(sentence.trim());
+      }
+    });
+  });
+
+  const total = data.reduce(
+    (sum, theme) => sum + theme.quotes.length, 0
+  );
+
+  document.getElementById("summary").innerHTML =
+    `<p>Обнаружено тематических совпадений: <b>${total}</b></p>
+     <p>Категорий с совпадениями: <b>${data.filter(x => x.quotes.length > 0).length}</b> из 5</p>
+     <p class="muted">Один фрагмент может учитываться в нескольких категориях.</p>`;
+
+  const categories = document.getElementById("categories");
+
+  categories.innerHTML = "";
+
+  data.forEach(theme => {
+    const div = document.createElement("div");
+    div.className = "category";
+
+    const title = document.createElement("h3");
+    title.textContent = theme.name + " (" + theme.code + ")";
+
+    const count = document.createElement("p");
+    count.textContent = "Найдено фрагментов: " + theme.quotes.length;
+
+    div.appendChild(title);
+    div.appendChild(count);
+
+    if (theme.quotes.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "Совпадений не найдено.";
+      div.appendChild(empty);
+    }
+
+    theme.quotes.forEach(quote => {
+      const block = document.createElement("div");
+      block.className = "quote";
+      block.textContent = "«" + quote + "»";
+      div.appendChild(block);
+    });
+
+    categories.appendChild(div);
+  });
+
+  const lines = [
+    "ПОЛИТИЧЕСКИЙ ТЕМАТИЧЕСКИЙ АНАЛИЗ",
+    "================================",
+    "",
+    "Обнаружено тематических совпадений: " + total,
+    "",
+    ...data.map(theme => {
+      return theme.name + ": " + theme.quotes.length +
+        " фрагментов\n" +
+        (theme.quotes.length
+          ? theme.quotes.map(q => "— «" + q + "»").join("\n")
+          : "Совпадений не обнаружено.");
+    }),
+    "",
+    "ПРЕДВАРИТЕЛЬНОЕ ЗАКЛЮЧЕНИЕ",
+    "Отчёт показывает, какие тематические категории " +
+    "обнаружены по заданным ключевым словам. " +
+    "Количество совпадений не является мерой реальной " +
+    "значимости темы.",
+    "",
+    "ОГРАНИЧЕНИЯ",
+    "Анализ основан на поиске ключевых слов. " +
+    "Он не определяет контекст, иронию, отрицание " +
+    "или скрытый смысл. Отсутствие совпадений не " +
+    "означает отсутствия темы в документе."
+  ];
+
+  document.getElementById("report").textContent =
+    lines.join("\n");
+
+  document.getElementById("results").style.display = "block";
+  document.getElementById("reportCard").style.display = "block";
+}
+
+function demo() {
+  document.getElementById("source").value =
+    "Наша страна нуждается в новой экономической политике. " +
+    "Мы должны создать рабочие места, снизить налоги для малого бизнеса " +
+    "и обеспечить устойчивый рост экономики. " +
+    "Одновременно необходимо укрепить национальную безопасность, " +
+    "модернизировать вооружённые силы и усилить охрану государственных границ. " +
+    "Мы также считаем важным обеспечить доступность образования " +
+    "и здравоохранения для всех граждан. " +
+    "Государство должно защищать демократические институты, " +
+    "свободу слова и независимость судебной системы.";
+}
+
+function clearAll() {
+  document.getElementById("source").value = "";
+  document.getElementById("results").style.display = "none";
+  document.getElementById("reportCard").style.display = "none";
+}
+
+function copyReport() {
+  const text = document.getElementById("report").textContent;
+  navigator.clipboard.writeText(text)
+    .then(() => alert("Отчёт скопирован!"))
+    .catch(() => alert("Не удалось скопировать. Выдели отчёт вручную."));
+}
+</script>
+</body>
+</html>
